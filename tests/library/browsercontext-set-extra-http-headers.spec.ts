@@ -38,3 +38,24 @@ it('NE-120 should throw for non-string header values', async ({ browser }) => {
   const error3 = await browser.newContext({ extraHTTPHeaders: { 'foo': null } }).catch(e => e);
   expect(error3.message).toContain('Expected value of header "foo" to be String, but "object" is found.');
 });
+
+it('should preserve __proto__ header', async ({ browser, server }) => {
+  const headers = Object.fromEntries([
+    ['__proto__', 'test-value'],
+  ]);
+
+  const context = await browser.newContext({
+    extraHTTPHeaders: headers,
+  });
+
+  const [request] = await Promise.all([
+    server.waitForRequest('/empty.html'),
+    context.newPage().then(page => page.goto(server.EMPTY_PAGE)),
+  ]);
+
+  await context.close();
+
+  const headerIndex = request.rawHeaders.indexOf('__proto__');
+  expect(headerIndex).toBeGreaterThanOrEqual(0);
+  expect(request.rawHeaders[headerIndex + 1]).toBe('test-value');
+});

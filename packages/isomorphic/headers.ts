@@ -38,8 +38,19 @@ export function headersObjectToArray(headers: HeadersObject, separator?: string,
 
 export function headersArrayToObject(headers: HeadersArray, lowerCase: boolean): HeadersObject {
   const result: HeadersObject = {};
-  for (const { name, value } of headers)
-    result[lowerCase ? name.toLowerCase() : name] = value;
+  for (const { name, value } of headers) {
+    const key = lowerCase ? name.toLowerCase() : name;
+    if (key === '__proto__') {
+      Object.defineProperty(result, key, {
+        value,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    } else {
+      result[key] = value;
+    }
+  }
   return result;
 }
 
